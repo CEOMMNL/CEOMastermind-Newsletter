@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CEO Mastermind — Newsletter Generator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --cream: #FAF8F4;
+    --ink: #1A1814;
+    --ink-mid: #5C5849;
+    --ink-light: #9C9689;
+    --border: rgba(26,24,20,0.12);
+    --border-strong: rgba(26,24,20,0.25);
+    --accent: #1A1814;
+    --surface: #F2EFE9;
+    --white: #FFFFFF;
+    --success-bg: #EAF3DE;
+    --success-text: #3B6D11;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* ── Layout ── */
+  .app { display: grid; grid-template-columns: 420px 1fr; min-height: 100vh; }
+
+  /* ── Left panel: inputs ── */
+  .panel-left {
+    background: var(--white);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .panel-header {
+    padding: 1.75rem 1.75rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .panel-wordmark {
+    font-family: 'DM Serif Display', serif;
+    font-size: 17px;
+    letter-spacing: -0.3px;
+    margin-bottom: 4px;
+  }
+
+  .panel-subtitle {
+    font-size: 12px;
+    color: var(--ink-light);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .panel-body {
+    padding: 1.5rem 1.75rem;
+    overflow-y: auto;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+  }
+
+  .field-group { display: flex; flex-direction: column; gap: 0.5rem; }
+
+  .field-label {
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--ink-mid);
+  }
+
+  .field-hint {
+    font-size: 12px;
+    color: var(--ink-light);
+    line-height: 1.5;
+    margin-top: -2px;
+  }
+
+  input[type="text"], input[type="month"], textarea, select {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--ink);
+    background: var(--cream);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    padding: 0.6rem 0.75rem;
+    width: 100%;
+    transition: border-color 0.15s;
+    resize: vertical;
+  }
+
+  input[type="text"]:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--ink);
+  }
+
+  textarea { line-height: 1.6; }
+  textarea.transcript { min-height: 120px; font-size: 13px; }
+
+  .call-block {
+    background: var(--cream);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .call-block-header {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-mid);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+  }
+
+  .spotlight-row {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 0.5rem;
+  }
+
+  .event-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .btn-add {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    color: var(--ink-mid);
+    background: none;
+    border: 1px dashed var(--border-strong);
+    border-radius: 6px;
+    padding: 0.5rem 0.75rem;
+    cursor: pointer;
+    width: 100%;
+    text-align: left;
+    transition: background 0.15s;
+  }
+  .btn-add:hover { background: var(--surface); }
+
+  .btn-remove {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    color: var(--ink-light);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    text-align: right;
+    text-decoration: underline;
+  }
+
+  .panel-footer {
+    padding: 1.25rem 1.75rem;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .btn-generate {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--white);
+    background: var(--ink);
+    border: none;
+    border-radius: 6px;
+    padding: 0.8rem 1.25rem;
+    cursor: pointer;
+    width: 100%;
+    transition: opacity 0.15s;
+    letter-spacing: 0.01em;
+  }
+  .btn-generate:hover { opacity: 0.85; }
+  .btn-generate:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── Right panel: preview ── */
+  .panel-right {
+    background: var(--cream);
+    overflow-y: auto;
+    padding: 3rem 2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .preview-actions {
+    width: 100%;
+    max-width: 660px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .btn-copy {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink);
+    background: var(--white);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-copy:hover { background: var(--surface); }
+
+  /* ── Newsletter preview styles ── */
+  .newsletter {
+    width: 100%;
+    max-width: 660px;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 2.5rem 2.75rem;
+  }
+
+  .nl-header {
+    border-top: 2px solid var(--ink);
+    border-bottom: 1px solid var(--border);
+    padding: 1.25rem 0 1rem;
+    margin-bottom: 1.75rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+
+  .nl-wordmark {
+    font-family: 'DM Serif Display', serif;
+    font-size: 21px;
+    letter-spacing: -0.4px;
+  }
+
+  .nl-meta {
+    font-size: 11px;
+    color: var(--ink-light);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    text-align: right;
+  }
+
+  .nl-intro {
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--ink-mid);
+    margin-bottom: 1.75rem;
+    padding-bottom: 1.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nl-section { margin-bottom: 2.25rem; }
+
+  .nl-section-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ink-light);
+    margin-bottom: 0.75rem;
+    font-weight: 500;
+  }
+
+  .nl-section-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 19px;
+    margin-bottom: 0.9rem;
+    line-height: 1.25;
+  }
+
+  .nl-call {
+    padding: 1.1rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .nl-call:first-of-type { border-top: 1px solid var(--border); }
+
+  .nl-call-date {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--ink-light);
+    text-transform: uppercase;
+    margin-bottom: 0.3rem;
+    font-weight: 500;
+  }
+
+  .nl-call-name { font-size: 15px; font-weight: 500; margin-bottom: 0.45rem; }
+
+  .nl-call-body {
+    font-size: 14px;
+    line-height: 1.75;
+    color: var(--ink-mid);
+    margin-bottom: 0.65rem;
+  }
+
+  .nl-link {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink);
+    text-decoration: none;
+    border-bottom: 1px solid var(--ink);
+    padding-bottom: 1px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .nl-spotlight {
+    padding: 1.1rem 0;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+  .nl-spotlight:first-of-type { border-top: 1px solid var(--border); }
+
+  .nl-avatar {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 500;
+    flex-shrink: 0;
+    color: var(--ink-mid);
+  }
+
+  .nl-spotlight-name { font-size: 14px; font-weight: 500; margin-bottom: 0.25rem; }
+  .nl-spotlight-body { font-size: 14px; line-height: 1.75; color: var(--ink-mid); }
+
+  .nl-event {
+    display: flex; align-items: baseline; gap: 1rem;
+    padding: 0.8rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .nl-event:first-of-type { border-top: 1px solid var(--border); }
+  .nl-event-date { font-weight: 500; min-width: 145px; font-size: 13px; color: var(--ink-mid); }
+  .nl-event-name { flex: 1; color: var(--ink); }
+
+  .nl-resource {
+    background: var(--surface);
+    border-radius: 8px;
+    padding: 1.1rem 1.4rem;
+    font-size: 14px;
+    line-height: 1.75;
+    color: var(--ink-mid);
+  }
+
+  .nl-divider { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+
+  .nl-footer {
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .nl-footer-brand { font-family: 'DM Serif Display', serif; font-size: 14px; color: var(--ink-mid); }
+  .nl-footer-link { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-mid); text-decoration: none; border-bottom: 1px solid var(--border-strong); padding-bottom: 1px; }
+
+  /* ── States ── */
+  .empty-state {
+    width: 100%;
+    max-width: 660px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 5rem 2rem;
+    text-align: center;
+    gap: 0.75rem;
+  }
+  .empty-state-icon { font-size: 28px; opacity: 0.25; }
+  .empty-state-title { font-family: 'DM Serif Display', serif; font-size: 18px; color: var(--ink-mid); }
+  .empty-state-body { font-size: 13px; color: var(--ink-light); line-height: 1.6; max-width: 300px; }
+
+  .loading-state {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 5rem 2rem; gap: 1rem; text-align: center;
+  }
+  .spinner {
+    width: 28px; height: 28px;
+    border: 2px solid var(--border);
+    border-top-color: var(--ink);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-label { font-size: 13px; color: var(--ink-light); }
+
+  .error-msg {
+    background: #FCEBEB;
+    color: #A32D2D;
+    border-radius: 6px;
+    padding: 0.75rem 1rem;
+    font-size: 13px;
+    line-height: 1.5;
+    width: 100%;
+    max-width: 660px;
+  }
+
+  .success-toast {
+    background: var(--success-bg);
+    color: var(--success-text);
+    border-radius: 6px;
+    padding: 0.5rem 0.85rem;
+    font-size: 12px;
+    font-weight: 500;
+    display: none;
+  }
+
+  .section-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 0.25rem 0 0.5rem;
+  }
+
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    .panel-left { position: static; height: auto; }
+    .panel-right { padding: 2rem 1rem; }
+    .newsletter { padding: 1.75rem 1.5rem; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ── LEFT PANEL ── -->
+  <div class="panel-left">
+    <div class="panel-header">
+      <div class="panel-wordmark">CEO Mastermind</div>
+      <div class="panel-subtitle">Newsletter Generator</div>
+    </div>
+
+    <div class="panel-body">
+
+      <!-- Month / Edition -->
+      <div class="field-group">
+        <label class="field-label">Edition</label>
+        <input type="text" id="edition" placeholder="e.g. April 2025 · Spring Retreat Edition">
+      </div>
+
+      <!-- Opening line override -->
+      <div class="field-group">
+        <label class="field-label">Opening line <span style="font-weight:400;color:var(--ink-light)">(optional)</span></label>
+        <div class="field-hint">Leave blank to let AI write it from the transcripts.</div>
+        <input type="text" id="opening" placeholder="e.g. April was a month about...">
+      </div>
+
+      <div class="section-divider"></div>
+
+      <!-- Calls -->
+      <div class="field-group">
+        <label class="field-label">Calls This Month</label>
+        <div class="field-hint">Paste the Gemini transcript for each call. Include date and session type.</div>
+      </div>
+
+      <div id="calls-container" style="display:flex;flex-direction:column;gap:1rem;">
+        <!-- Call 1 -->
+        <div class="call-block" data-call="1">
+          <div class="call-block-header">Call 1</div>
+          <input type="text" class="call-date" placeholder="Date + type (e.g. 4/2 — Spring Retreat)">
+          <textarea class="transcript" placeholder="Paste Gemini transcript here…"></textarea>
+        </div>
+        <!-- Call 2 -->
+        <div class="call-block" data-call="2">
+          <div class="call-block-header">Call 2</div>
+          <input type="text" class="call-date" placeholder="Date + type (e.g. 4/9 — Clearing Call w/ Amanda)">
+          <textarea class="transcript" placeholder="Paste Gemini transcript here…"></textarea>
+        </div>
+        <!-- Call 3 -->
+        <div class="call-block" data-call="3">
+          <div class="call-block-header">Call 3</div>
+          <input type="text" class="call-date" placeholder="Date + type (e.g. 4/16 — CEO MM Call)">
+          <textarea class="transcript" placeholder="Paste Gemini transcript here…"></textarea>
+        </div>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <!-- Spotlights -->
+      <div class="field-group">
+        <label class="field-label">CEO Spotlight & Celebrations</label>
+        <div class="field-hint">First name + what shifted or what they implemented. The AI will shape the copy.</div>
+      </div>
+
+      <div id="spotlights-container" style="display:flex;flex-direction:column;gap:0.5rem;">
+        <div class="spotlight-row" data-spotlight>
+          <input type="text" class="spotlight-name" placeholder="First name">
+          <input type="text" class="spotlight-note" placeholder="What they did or shifted">
+        </div>
+        <div class="spotlight-row" data-spotlight>
+          <input type="text" class="spotlight-name" placeholder="First name">
+          <input type="text" class="spotlight-note" placeholder="What they did or shifted">
+        </div>
+      </div>
+      <button class="btn-add" onclick="addSpotlight()">+ Add another</button>
+
+      <div class="section-divider"></div>
+
+      <!-- Upcoming events -->
+      <div class="field-group">
+        <label class="field-label">Upcoming Events</label>
+        <div class="field-hint">Next month's calendar. Date/time + event name.</div>
+      </div>
+
+      <div id="events-container" style="display:flex;flex-direction:column;gap:0.35rem;">
+        <div class="event-row" data-event>
+          <input type="text" class="event-date" placeholder="Thu 5/7 @ 12pm EST">
+          <input type="text" class="event-name" placeholder="CEO Mastermind Call">
+        </div>
+        <div class="event-row" data-event>
+          <input type="text" class="event-date" placeholder="Thu 5/14 @ 3pm EST">
+          <input type="text" class="event-name" placeholder="Clearing Call w/ Amanda">
+        </div>
+      </div>
+      <button class="btn-add" onclick="addEvent()">+ Add event</button>
+
+      <div class="section-divider"></div>
+
+      <!-- Resource block -->
+      <div class="field-group">
+        <label class="field-label">Resource / Announcement <span style="font-weight:400;color:var(--ink-light)">(optional)</span></label>
+        <div class="field-hint">Anything new in the portal, a live resource, a course drop, etc.</div>
+        <input type="text" id="resource-title" placeholder="Title (e.g. Claude in a Weekend — Live Now)">
+        <div style="height:0.4rem"></div>
+        <textarea id="resource-body" style="min-height:80px" placeholder="What is it, where to find it, why it matters now. Keep it brief."></textarea>
+        <div style="height:0.4rem"></div>
+        <input type="text" id="resource-link" placeholder="Link URL (optional)">
+        <div style="height:0.4rem"></div>
+        <input type="text" id="resource-link-label" placeholder="Link label (e.g. Go to your dashboard)">
+      </div>
+
+    </div><!-- /panel-body -->
+
+    <div class="panel-footer">
+      <button class="btn-generate" id="generate-btn" onclick="generate()">Generate Newsletter Draft</button>
+    </div>
+  </div><!-- /panel-left -->
+
+  <!-- ── RIGHT PANEL ── -->
+  <div class="panel-right" id="panel-right">
+    <div class="empty-state" id="empty-state">
+      <div class="empty-state-icon">✦</div>
+      <div class="empty-state-title">Ready when you are</div>
+      <div class="empty-state-body">Fill in the fields on the left and click Generate. The draft will appear here, ready to review and copy.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function addSpotlight() {
+    const c = document.getElementById('spotlights-container');
+    const row = document.createElement('div');
+    row.className = 'spotlight-row';
+    row.dataset.spotlight = '';
+    row.innerHTML = `
+      <input type="text" class="spotlight-name" placeholder="First name">
+      <input type="text" class="spotlight-note" placeholder="What they did or shifted">
+    `;
+    c.appendChild(row);
+  }
+
+  function addEvent() {
+    const c = document.getElementById('events-container');
+    const row = document.createElement('div');
+    row.className = 'event-row';
+    row.dataset.event = '';
+    row.innerHTML = `
+      <input type="text" class="event-date" placeholder="Day M/D @ Time EST">
+      <input type="text" class="event-name" placeholder="Event name">
+    `;
+    c.appendChild(row);
+  }
+
+  function collectData() {
+    const edition = document.getElementById('edition').value.trim();
+    const opening = document.getElementById('opening').value.trim();
+
+    const calls = [];
+    document.querySelectorAll('[data-call]').forEach(block => {
+      const date = block.querySelector('.call-date').value.trim();
+      const transcript = block.querySelector('.transcript').value.trim();
+      if (date || transcript) calls.push({ date, transcript });
+    });
+
+    const spotlights = [];
+    document.querySelectorAll('[data-spotlight]').forEach(row => {
+      const name = row.querySelector('.spotlight-name').value.trim();
+      const note = row.querySelector('.spotlight-note').value.trim();
+      if (name || note) spotlights.push({ name, note });
+    });
+
+    const events = [];
+    document.querySelectorAll('[data-event]').forEach(row => {
+      const date = row.querySelector('.event-date').value.trim();
+      const name = row.querySelector('.event-name').value.trim();
+      if (date || name) events.push({ date, name });
+    });
+
+    const resource = {
+      title: document.getElementById('resource-title').value.trim(),
+      body: document.getElementById('resource-body').value.trim(),
+      link: document.getElementById('resource-link').value.trim(),
+      linkLabel: document.getElementById('resource-link-label').value.trim(),
+    };
+
+    return { edition, opening, calls, spotlights, events, resource };
+  }
+
+  function buildPrompt(data) {
+    const callsText = data.calls.map((c, i) =>
+      `CALL ${i+1}:\nDate/Type: ${c.date || 'not specified'}\nTranscript:\n${c.transcript || '(none provided)'}`
+    ).join('\n\n---\n\n');
+
+    const spotlightsText = data.spotlights.length
+      ? data.spotlights.map(s => `- ${s.name || '(no name)'}: ${s.note || '(no note)'}`).join('\n')
+      : '(none provided)';
+
+    const eventsText = data.events.length
+      ? data.events.map(e => `- ${e.date}: ${e.name}`).join('\n')
+      : '(none provided)';
+
+    const resourceText = data.resource.title
+      ? `Title: ${data.resource.title}\nBody: ${data.resource.body}\nLink: ${data.resource.link}\nLink label: ${data.resource.linkLabel}`
+      : '(no resource this month)';
+
+    const openingInstruction = data.opening
+      ? `Use this opening line exactly: "${data.opening}"`
+      : `Write a 1–2 sentence opening. Honest and specific to what the month actually was about. No hype. No "exciting." Draw from the transcripts.`;
+
+    return `You are writing the monthly newsletter for the CEO Mastermind, a high-level coaching program run by Taylor Slango.
+
+VOICE RULES — NON-NEGOTIABLE:
+- This is Taylor's voice. Chaotic genius: real-time thinking, slightly unfiltered, precise.
+- Emotionally intelligent: names patterns without shame. Grounds, doesn't overwhelm.
+- No emoji. No bullet points inside body copy. No corporate speak.
+- No coaching clichés: do NOT use "lead with clarity and confidence," "exciting," "game-changing," "unleash," "raise your vibration," "step into your power," "unlock your potential."
+- Short punchy sentences mixed with longer flowing ones. Ideas stack naturally.
+- Words Taylor uses: shift, signal, integration, identity, embodiment, despite, nervous system, active participant, devoted, spacious, held, alchemize.
+
+PURPOSE OF THIS NEWSLETTER:
+This is NOT a summary. It is a re-entry point. Every section should nudge the reader to plug back in — listen to a replay, re-engage with the material, show up to the next call. The tone is "you were there, here's what's worth sitting with again" — not "here's what happened in case you missed it."
+
+STRUCTURE TO OUTPUT (output clean JSON only, no markdown, no preamble):
+{
+  "edition": "string — edition label",
+  "opening": "string — 1-2 sentence intro paragraph",
+  "calls": [
+    {
+      "date": "string",
+      "title": "string — a sharp, specific session title derived from the actual content (not generic)",
+      "body": "string — 2-3 sentences. What was the core shift? What's worth going back to listen to? Name the actual insight. Written to make someone want to hit replay.",
+      "hasReplay": true
+    }
+  ],
+  "spotlights": [
+    {
+      "name": "string",
+      "body": "string — 1-2 sentences. Specific and grounded. Functions as an identity mirror for others in the room."
+    }
+  ],
+  "events": [
+    { "date": "string", "name": "string" }
+  ],
+  "resource": {
+    "title": "string or null",
+    "body": "string or null",
+    "link": "string or null",
+    "linkLabel": "string or null"
+  }
+}
+
+INPUTS:
+
+Edition: ${data.edition || 'not specified'}
+
+Opening line instruction: ${openingInstruction}
+
+CALL TRANSCRIPTS:
+${callsText}
+
+CEO SPOTLIGHT NOTES:
+${spotlightsText}
+
+UPCOMING EVENTS:
+${eventsText}
+
+RESOURCE THIS MONTH:
+${resourceText}
+
+Output JSON only. No markdown fences. No explanation.`;
+  }
+
+  function renderNewsletter(d) {
+    const callsHTML = d.calls.map(c => `
+      <div class="nl-call">
+        <div class="nl-call-date">${c.date}</div>
+        <div class="nl-call-name">${c.title}</div>
+        <div class="nl-call-body">${c.body}</div>
+        ${c.hasReplay ? `<a class="nl-link" href="#">Watch the replay</a>` : ''}
+      </div>
+    `).join('');
+
+    const spotlightsHTML = d.spotlights.map(s => `
+      <div class="nl-spotlight">
+        <div class="nl-avatar">${(s.name || '?')[0].toUpperCase()}</div>
+        <div>
+          <div class="nl-spotlight-name">${s.name}</div>
+          <div class="nl-spotlight-body">${s.body}</div>
+        </div>
+      </div>
+    `).join('');
+
+    const eventsHTML = d.events.map(e => `
+      <div class="nl-event">
+        <div class="nl-event-date">${e.date}</div>
+        <div class="nl-event-name">${e.name}</div>
+      </div>
+    `).join('');
+
+    const resourceHTML = d.resource && d.resource.title ? `
+      <hr class="nl-divider">
+      <div class="nl-section">
+        <div class="nl-section-label">Resources</div>
+        <div class="nl-section-title">${d.resource.title}</div>
+        <div class="nl-resource">
+          <p style="margin:0 0 0.85rem">${d.resource.body || ''}</p>
+          ${d.resource.link ? `<a class="nl-link" href="${d.resource.link}">${d.resource.linkLabel || 'Learn more'}</a>` : ''}
+        </div>
+      </div>
+    ` : '';
+
+    return `
+      <div class="preview-actions">
+        <span class="success-toast" id="copy-toast">Copied to clipboard</span>
+        <button class="btn-copy" onclick="copyText()">Copy as text</button>
+        <button class="btn-copy" onclick="copyHTML()">Copy HTML</button>
+      </div>
+      <div class="newsletter" id="newsletter-output">
+        <div class="nl-header">
+          <div class="nl-wordmark">CEO Mastermind</div>
+          <div class="nl-meta">${d.edition || ''}</div>
+        </div>
+        <p class="nl-intro">${d.opening}</p>
+
+        <div class="nl-section">
+          <div class="nl-section-label">Monthly Recap</div>
+          <div class="nl-section-title">What We Worked Through This Month</div>
+          ${callsHTML}
+          <p style="font-size:13px;color:var(--ink-light);margin-top:0.85rem">Replays are attached to your Google calendar invites and available in your <a href="https://members.taylorslango.com/login" style="color:var(--ink-mid)">Mastermind portal</a>.</p>
+        </div>
+
+        <hr class="nl-divider">
+
+        <div class="nl-section">
+          <div class="nl-section-label">CEO Spotlight & Celebrations</div>
+          <div class="nl-section-title">Proof of What's Possible</div>
+          ${spotlightsHTML}
+        </div>
+
+        <hr class="nl-divider">
+
+        <div class="nl-section">
+          <div class="nl-section-label">On the Calendar</div>
+          <div class="nl-section-title">Coming Up Next</div>
+          ${eventsHTML}
+          <p style="font-size:13px;color:var(--ink-light);margin-top:0.85rem">Add these to your calendar now so you're showing up.</p>
+        </div>
+
+        ${resourceHTML}
+
+        <div class="nl-footer">
+          <div class="nl-footer-brand">Taylor Slango</div>
+          <a class="nl-footer-link" href="https://members.taylorslango.com/login">Mastermind Portal</a>
+        </div>
+      </div>
+    `;
+  }
+
+  function showLoading() {
+    const r = document.getElementById('panel-right');
+    r.innerHTML = `
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <div class="loading-label">Drafting in Taylor's voice…</div>
+      </div>
+    `;
+  }
+
+  function showError(msg) {
+    const r = document.getElementById('panel-right');
+    r.innerHTML = `<div class="error-msg">${msg}</div>`;
+  }
+
+  async function generate() {
+    const data = collectData();
+    const btn = document.getElementById('generate-btn');
+    btn.disabled = true;
+    btn.textContent = 'Generating…';
+    showLoading();
+
+    try {
+      const prompt = buildPrompt(data);
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.error?.message || 'API error');
+      }
+
+      const result = await response.json();
+      const raw = result.content.map(b => b.text || '').join('').trim();
+      const clean = raw.replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(clean);
+
+      const r = document.getElementById('panel-right');
+      r.innerHTML = renderNewsletter(parsed);
+
+    } catch (err) {
+      showError(`Something went wrong: ${err.message}. Check that transcripts are pasted and try again.`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Generate Newsletter Draft';
+    }
+  }
+
+  function copyText() {
+    const el = document.getElementById('newsletter-output');
+    if (!el) return;
+    const text = el.innerText;
+    navigator.clipboard.writeText(text).then(() => showToast());
+  }
+
+  function copyHTML() {
+    const el = document.getElementById('newsletter-output');
+    if (!el) return;
+    navigator.clipboard.writeText(el.outerHTML).then(() => showToast());
+  }
+
+  function showToast() {
+    const t = document.getElementById('copy-toast');
+    if (!t) return;
+    t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 2200);
+  }
+</script>
+</body>
+</html>
